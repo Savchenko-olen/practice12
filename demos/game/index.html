@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лови объект · Светлячки</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#0a1922;color:#edf8df;font:17px/1.5 system-ui;display:grid;place-items:center}
+main{width:min(920px,92%);padding:24px 0}
+header,footer,.stats{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+small{font:bold 13px monospace;letter-spacing:3px;color:#93dcc3}
+h1{font:normal clamp(38px,7vw,80px)/1 Georgia;letter-spacing:-.05em;margin:8px 0 16px}
+select,#go{font:inherit;border:1px solid #497772;padding:12px 18px;border-radius:30px;background:#102e36;color:inherit;cursor:pointer}
+#go{background:#e5ff83;color:#132b27;font-weight:bold;border:0}
+.stats{font-weight:bold;font-variant-numeric:tabular-nums;color:#e5ff83}
+progress{width:100%;height:10px;accent-color:#e5ff83;margin:12px 0}
+.scene{position:relative;overflow:hidden;border-radius:22px;border:1px solid #436768;background:radial-gradient(ellipse at 75% 100%,#c48691,transparent 58%),linear-gradient(#142747,#345779 62%,#7abaa8)}
+svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#field{position:relative;display:grid;padding:12px;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);height:clamp(340px,49vh,495px);gap:7px}
+#field button{position:relative;background:#0914201c;border:1px solid #d5faff30;border-radius:14px;cursor:pointer;touch-action:manipulation;color:#e0e6ea;font:14px monospace}
+#field button:enabled:hover{border-color:#c3dfda}
+#field b{position:absolute;left:10px;top:8px;opacity:.72}
+.fly{position:absolute;top:50%;left:50%;width:30px;height:36px;border-radius:50%;transform:translate(-50%,-40%);background:linear-gradient(#1b3029 33%,#fffa8a 34%);box-shadow:0 6px 12px #fff26b,0 6px 40px 18px #f4ff5277,0 0 88px 24px #d5ff3e44}
+.fly:after,.fly:before{content:'';position:absolute;top:-11px;width:28px;height:22px;background:#d9ffef;border-radius:5px 90%;right:85%;transform:rotate(10deg)}
+.fly:after{left:85%;transform:scaleX(-1) rotate(10deg)}
+footer{margin-top:14px}#msg{flex:1;margin:0}button:focus-visible{outline:3px solid white}select:disabled{opacity:.7}
+@media(max-width:600px){body{font-size:15px}main{padding:14px 0}header{gap:0}h1{margin-bottom:8px}select,#go{padding:9px 13px}.stats{margin-top:10px;gap:5px;font-size:14px}#field{padding:6px;gap:4px;height:345px}#field b{left:6px;top:4px}.fly{scale:.85}#msg{min-width:170px}}
+</style></head>
+<body><main><header><div><small>ЛОВИ ОБЪЕКТ / 02</small><h1>Светлячки</h1></div>
+<select id="mode" aria-label="Сложность"><option value="30">Легко · 30 с</option><option value="20" selected>Обычно · 20 с</option><option value="12">Быстро · 12 с</option></select></header>
+<div class="stats"><span id="score"></span><span id="time"></span><span id="best"></span></div>
+<progress id="bar" aria-label="Оставшееся время"></progress>
+<div class="scene">
+<svg viewBox="0 0 900 440" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><pattern id="stars" width="157" height="111" patternUnits="userSpaceOnUse"><path fill="#f3f5d2" d="M22 30h2v2h-2zM80 66h3v3h-3zM145 21h2v2h-2zM50 95h1v1h-1z"/></pattern>
+<path id="pine" d="M0 0L-18 60H-10L-30 98H-18L-40 140H-5V160H5V140H40L18 98H30L10 60H18Z"/>
+<g id="grove"><use href="#pine"/><use href="#pine" transform="translate(52 30) scale(.8)"/><use href="#pine" transform="translate(92 -12) scale(1.1)"/></g></defs>
+<path fill="url(#stars)" d="M0 0H900V310H0Z"/><circle cx="640" cy="99" r="44" fill="#ffd7a4"/>
+<path fill="#334862" d="M0 245L135 130L252 242L410 152L540 255L758 157L900 236V440H0"/>
+<path fill="#1e3f49" d="M0 254Q212 182 443 301Q700 210 900 211V440H0"/>
+<path fill="#457578" d="M0 330Q570 280 900 330V440H0"/>
+<path stroke="#e9b798" opacity=".8" stroke-width="3" d="M574 324H706M612 347H671M561 369H722M590 396H703M555 420H740"/>
+<g fill="#102e35"><use href="#grove" transform="translate(6 135) scale(1.8)"/><use href="#grove" transform="translate(230 235)"/><use href="#grove" transform="translate(780 182) scale(1.45)"/><path d="M0 308L536 401L330 440H0ZM900 300L726 440H900Z"/></g></svg>
+<div id="field"></div></div>
+<footer><p id="msg" role="status"></p><button id="go">Начать</button></footer></main>
+<script>
+const el=id=>document.getElementById(id);
+const goal=12;
+let score=0, target=4, playing=false, end=0, tick=0, best=0;
+function key(){return 'firefly-'+el('mode').value}
+function update(seconds){
+  el('time').textContent='Время '+seconds+' с';
+  el('score').textContent='Поймано '+score+' / '+goal;
+  el('best').textContent='Рекорд '+best;
+  el('bar').max=Number(el('mode').value);
+  el('bar').value=seconds;
+}
+function showTarget(){
+  for(const [i,cell] of Array.from(el('field').children).entries()){
+    cell.disabled=!playing;
+    cell.setAttribute('aria-label','Поле '+(i+1)+(i===target?', светлячок':''));
+    cell.lastElementChild.className=i===target?'fly':'';
+  }
+}
+function ready(){
+  score=0;
+  try{best=Number(localStorage.getItem(key()))||0}catch{best=0}
+  update(Number(el('mode').value));
+  el('msg').textContent='Поймай 12 светлячков. Жми на клетку или цифру 1–9.';
+  showTarget();
+}
+function finish(){
+  clearInterval(tick);
+  playing=false;
+  el('mode').disabled=false;
+  el('go').textContent='Ещё раз';
+  el('msg').textContent=score===goal?'Победа! Все светлячки пойманы.':'Время вышло. Попробуй ещё раз.';
+  showTarget();
+}
+function clock(){
+  const time=Math.max(0,Math.ceil((end-performance.now())/1000));
+  update(time);
+  if(!time&&playing)finish();
+}
+function start(){
+  clearInterval(tick);
+  score=0;
+  playing=true;
+  target=Math.floor(Math.random()*9);
+  end=performance.now()+Number(el('mode').value)*1000;
+  el('mode').disabled=true;
+  el('go').textContent='Заново';
+  el('msg').textContent='Попади в клетку со светлячком!';
+  showTarget();
+  clock();
+  tick=setInterval(clock,100);
+}
+function catchFly(i){
+  if(!playing)return;
+  clock();
+  if(!playing)return;
+  if(i!==target){el('msg').textContent='Мимо! Ищи светящиеся крылья.';return}
+  score++;
+  if(score>best){
+    best=score;
+    try{localStorage.setItem(key(),String(best))}catch{}
+  }
+  if(score===goal){update(Math.max(0,Math.ceil((end-performance.now())/1000)));finish();return}
+  // Ненулевое смещение гарантирует другую клетку.
+  target=(target+1+Math.floor(Math.random()*8))%9;
+  el('msg').textContent='Есть! Осталось '+(goal-score)+'.';
+  update(Math.max(0,Math.ceil((end-performance.now())/1000)));
+  showTarget();
+}
+for(let i=0;i<9;i++){
+  const cell=document.createElement('button'), number=document.createElement('b');
+  number.textContent=i+1;
+  cell.append(number,document.createElement('span'));
+  cell.onclick=()=>catchFly(i);
+  el('field').append(cell);
+}
+el('mode').onchange=ready;
+el('go').onclick=start;
+document.addEventListener('keydown',e=>{
+  if(!e.repeat&&!e.ctrlKey&&!e.altKey&&/^[1-9]$/.test(e.key))catchFly(Number(e.key)-1);
+});
+ready();
+</script></body></html>

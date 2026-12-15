@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Теплица · Habit RPG</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3e8;color:#213927;font:17px/1.5 system-ui}
+main{width:min(800px,93%);margin:5vh auto}header{background:#234d38;color:#fcf8de;border-radius:32px;padding:clamp(20px,4vw,44px);position:relative;overflow:hidden}
+h1{font:normal clamp(38px,7vw,72px)/1 Georgia;margin:15px 0}
+small{font: bold 13px monospace;letter-spacing:2px}
+#garden{display:flex;align-items:end;gap:6px;margin:26px 0 15px}
+#garden i{background:#41644b;height:36px;border-radius:40px 0 40px 0;flex:1}
+#garden i.full{background:#d0f071}#garden i:nth-child(even){transform:scaleX(-1)}
+form,nav,.row{display:flex;gap:10px;align-items:center;margin:15px 0}
+input,button,select{border-radius:14px;padding:13px;font:inherit;border:1px solid #d6dacb;background:white;color:inherit}
+input{flex:1;min-width:0}button,select{cursor:pointer}form button{background:#d0f071;border-color:transparent;font-weight:bold}
+nav{justify-content:space-between;flex-wrap:wrap}select{font-size:15px}.row{background:white;border-radius:18px;padding:14px}
+.row span{flex:1;overflow-wrap:anywhere}.done span{text-decoration:line-through;color:#67736c}.done button:first-child{background:#234d38;color:white}
+button:hover{outline:2px solid #7e9d55}#notice{color:#8e321b}#undo{background:#ffe5bd}button:disabled{opacity:.55}
+@media(max-width:480px){body{font-size:15px}main{margin:15px auto}button,input,.row{padding:10px}}
+</style>
+<main><header><small>HABIT RPG / <span id="level"></span></small><h1>Теплица</h1>
+Одна отметка выращивает листок.
+<div id="garden" aria-hidden="true"></div><strong id="summary"></strong></header>
+<form id="entry"><input id="title" placeholder="Например, полить цветы" aria-label="Новая привычка"><button>Добавить</button></form>
+<div id="notice" role="alert"></div><div id="storage" role="status"></div>
+<nav><strong id="count"></strong><select id="filter" aria-label="Отбор"><option value="all">Все привычки</option><option value="open">В процессе</option><option value="done">Выполнены</option></select></nav>
+<section id="rows"></section><button id="undo" hidden>Вернуть удалённую привычку</button>
+</main><script>
+const el=id=>document.getElementById(id);
+let habits=[], xp=0, removed=null, blocked=false;
+function getLevel(){return 1+Math.floor(xp/100)}
+function total(){return habits.reduce((sum,h)=>sum+(h.done?h.xp:0),0)}
+function warn(){el('storage').textContent='Хранилище недоступно. Изменения остаются в памяти вкладки.'}
+function loadHabits(){
+  let raw;
+  try{
+    raw=localStorage.getItem('habits');
+    if(raw===null)return [];
+    const data=JSON.parse(raw);
+    if(!Array.isArray(data)||!data.every(h=>h&&Number.isSafeInteger(h.id)&&h.id>0&&
+      typeof h.title==='string'&&h.title.trim().length>0&&h.title.length<=80&&h.xp===10&&typeof h.done==='boolean')
+      ||new Set(data.map(h=>h.id)).size!==data.length)throw Error('Формат');
+    return data;
+  }catch{
+    try{
+      if(raw===undefined)throw Error();
+      localStorage.setItem('habits_backup',raw);
+      el('storage').textContent='Данные повреждены. Исходная строка сохранена в habits_backup.';
+    }catch{blocked=true;warn()}
+    return [];
+  }
+}
+function loadXp(){
+  const actual=total();
+  try{
+    const saved=localStorage.getItem('xp');
+    if(saved!==String(actual)&&!blocked)localStorage.setItem('xp',String(actual));
+  }catch{warn()}
+  return actual;
+}
+function saveData(){
+  if(blocked)return;
+  try{
+    localStorage.setItem('habits',JSON.stringify(habits));
+    localStorage.setItem('xp',String(xp));
+  }catch{warn()}
+}
+function changed(){
+  xp=total();
+  el('notice').textContent='';
+  saveData();
+  renderHabits();
+}
+function addHabit(title){
+  title=title.trim();
+  if(!title||title.length>80){
+    el('notice').textContent='Введи от 1 до 80 символов.';
+    return;
+  }
+  let id=Date.now();
+  while(habits.some(h=>h.id===id)||removed?.item.id===id)id++;
+  habits.push({id,title,xp:10,done:false});
+  el('title').value='';
+  el('filter').value='all';
+  changed();
+}
+function toggleHabit(id){
+  const habit=habits.find(h=>h.id===id);
+  if(habit){habit.done=!habit.done;changed()}
+}
+function deleteHabit(id){
+  const index=habits.findIndex(h=>h.id===id);
+  if(index<0)return;
+  removed={index,item:habits.splice(index,1)[0]};
+  changed();
+}
+el('undo').onclick=()=>{
+  if(!removed)return;
+  habits.splice(removed.index,0,removed.item);
+  removed=null;
+  el('filter').value='all';
+  changed();
+};
+function renderHabits(){
+  const n=habits.filter(h=>h.done).length;
+  el('level').textContent='Level '+getLevel();
+  el('summary').textContent=xp+' XP · до следующего уровня '+(100-xp%100)+' XP';
+  el('garden').replaceChildren();
+  for(let i=0;i<10;i++){
+    const leaf=document.createElement('i');
+    if(i<xp%100/10)leaf.className='full';
+    el('garden').append(leaf);
+  }
+  el('count').textContent='Готово '+n+' из '+habits.length+' · '+Math.round(n*100/(habits.length||1))+'%';
+  el('undo').hidden=!removed;
+  const rows=el('rows');
+  rows.replaceChildren();
+  for(const h of habits){
+    if(el('filter').value==='open'&&h.done||el('filter').value==='done'&&!h.done)continue;
+    const row=document.createElement('div'), label=document.createElement('span');
+    const toggle=document.createElement('button'), del=document.createElement('button');
+    row.className=h.done?'row done':'row';
+    label.textContent=h.title;
+    toggle.textContent=h.done?'✓':'○';
+    toggle.setAttribute('aria-label','Отметить или снять отметку: '+h.title);
+    toggle.setAttribute('aria-pressed',h.done);
+    toggle.onclick=()=>toggleHabit(h.id);
+    del.textContent='Удалить';
+    del.onclick=()=>deleteHabit(h.id);
+    row.append(toggle,label,del);
+    rows.append(row);
+  }
+  if(!rows.children.length)rows.textContent=habits.length?'По этому фильтру пока пусто.':'Добавь первую привычку, чтобы вырастить листок.';
+}
+el('entry').onsubmit=e=>{e.preventDefault();addHabit(el('title').value)};
+el('filter').onchange=renderHabits;
+habits=loadHabits();
+xp=loadXp();
+renderHabits();
+</script></html>
