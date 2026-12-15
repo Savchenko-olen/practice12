@@ -30,7 +30,7 @@ el('theme').onclick=()=>{
 };
 function details(p){
   el('heading').textContent=p.title;
-  el('info').replaceChildren(node('strong','Что освоили'),node('p',p.learned),node('strong','Доработки с ИИ'),node('p',p.change));
+  el('info').replaceChildren(node('strong','Чему я научился'),node('p',p.learned),node('strong','Доработки с ИИ'),node('p',p.change));
   if(p.run)el('info').append(node('strong','Запуск'),node('p',p.run));
   el('detail').showModal();
 }

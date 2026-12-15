@@ -1,7 +1,7 @@
 const github = 'https://github.com/Savchenko-olen';
 const projects = [
   {
-    title:'Первый сайт Ильи Савченко', tech:['HTML','CSS','JavaScript'], image:'img/01.png', url:'demos/first-site/index.html',
+    title:'Мой первый сайт', tech:['HTML','CSS','JavaScript'], image:'img/01.png', url:'demos/first-site/index.html',
     demo:'https://savchenko-olen.github.io/practice1/', repository:'https://github.com/Savchenko-olen/practice1',
     text:'Сайт-визитка об Илье Савченко, его учёбе, компьютерных играх и интересе к нейросетям. На странице можно переключить тему и перейти к проектам.',
     learned:'Разметка страницы, адаптивность и обработка нажатий.', change:'Пиксельный рисунок приставки, адаптивные карточки и сохранение темы с помощью ИИ.'
