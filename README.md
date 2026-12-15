@@ -40,7 +40,7 @@ HTML, CSS и JavaScript. Для публикации подойдёт GitHub Pag
 
 ## Ссылка на сайт
 
-Пока открывается локально. Адрес GitHub Pages появится после публикации.
+[Открыть портфолио](https://savchenko-olen.github.io/practice12/). В каждой карточке есть ссылки на рабочий проект и его репозиторий.
 
 
 [Репозиторий портфолио](https://github.com/Savchenko-olen/practice12) · [Профиль GitHub](https://github.com/Savchenko-olen)

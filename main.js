@@ -55,7 +55,15 @@ function draw(filter){
     const button=node('button','Подробнее');
     button.onclick=()=>details(p);
     card.append(label,node('h3',p.title),node('p',p.text),button);
-    if(p.url)card.append(link(p.url.endsWith('.zip')?'Код и запуск ↓':'Открыть →',p.url));
+    const actions = document.createElement('div');
+    actions.className = 'project-links';
+    if (p.demo) actions.append(link('Открыть проект ↗', p.demo));
+    if (p.repository) actions.append(link('Код на GitHub ↗', p.repository));
+    if (p.url) {
+      const label = p.url.endsWith('.zip') ? 'Скачать код и инструкцию ↓' : 'Локальная версия →';
+      actions.append(link(label, p.url));
+    }
+    card.append(actions);
     el('grid').append(card);
   });
   for(const b of el('filters').children)b.setAttribute('aria-pressed',b.textContent===filter);
